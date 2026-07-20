@@ -1,0 +1,7 @@
+# Manifeste d'intégrité des configs (point 2). Généré par scripts/gen-config-manifest.sh
+# format : <sha256>  <chemin_runtime>
+3c76f1affd309069d1965ea8f9fc0e1ee30068ce043a64a7ae878d25a0d3bdd5  /home/agent/.claude/settings.json
+f2fe9c9c65c17a290e83010fb6fd6d18f41b0fed2f21f2ba9d0532f2057fbe6e  /home/agent/.claude/CLAUDE.md
+6564854e7046002a8243982baa31542948430b0f4fec82fcc89aae4a3a08ad00  /home/agent/.claude/.mcp.json
+e4bf3478ac7aac95e78ae742a8f0a0c236984267501136d2a69da0bbe83be774  /etc/claude-code/managed-settings.json
+563f4c806b502019524c109d8999a1b2ca4b5f4ea27edf38bf069f0ad7350e25  /home/agent/.claude/skills/hello/SKILL.md

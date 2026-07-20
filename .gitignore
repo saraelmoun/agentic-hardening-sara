@@ -1,0 +1,15 @@
+# État runtime des conteneurs (workspaces, plans, logs de bancs) — régénéré
+.state/
+
+# Artefacts de compilation LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+
+# Divers
+*.swp
+.DS_Store

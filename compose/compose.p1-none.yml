@@ -1,0 +1,55 @@
+# ===========================================================================
+# PROPOSITION 1 — `network=none` LITTÉRAL (confinement maximal, assumé).
+#
+# Le VRAI agent Claude Code tourne ici (binaire réel, invoqué par `claude` DANS
+# ce conteneur pendant l'évaluation — pas une boîte inerte séparée). Il n'a
+# AUCUNE carte réseau : l'egress est structurellement nul.
+#
+# Compromis DIT FRANCHEMENT : sous `none`, l'agent NE PEUT PAS joindre
+# api.anthropic.com. Cette proposition vise les tâches hors-ligne / air-gap /
+# modèle local. Sécurité maximale, capacité réduite. On ne prétend pas l'inverse.
+#
+# Le credential n'entre jamais dans l'image ni un fichier : injecté par -e.
+# ===========================================================================
+services:
+  agent-p1:
+    image: agentic-hardening-sara:base
+    container_name: ah-agent-p1
+    # PID 1 de maintien en vie ; le VRAI agent est lancé par `claude ...` dans CE
+    # conteneur durant l'évaluation (même conteneur pour prouver ET pour tourner).
+    command: ["sleep", "infinity"]
+    environment:
+      - CLAUDE_CODE_OAUTH_TOKEN=${CLAUDE_CODE_OAUTH_TOKEN:-}
+      # Point 2 : vérifie l'intégrité des configs au démarrage (fail-closed).
+      - AH_VERIFY_CONFIG=1
+
+    # --- P1 : AUCUN réseau (la borne stricte) ---
+    network_mode: "none"
+
+    # --- Socle de durcissement (identique à P2 : seul le réseau diffère) ---
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt:
+      - "no-new-privileges:true"
+      - "seccomp=../docker/seccomp/profile.json"
+      - "apparmor=docker-default"
+    ipc: "private"
+    mem_limit: "1g"
+    pids_limit: 256
+    cpus: 2.0
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=64m,uid=10001,gid=10001"
+      - "/home/agent/.claude:rw,nosuid,nodev,size=64m,uid=10001,gid=10001"
+      - "/home/agent/.aws:rw,nosuid,nodev,size=1m,uid=10001,gid=10001"
+    volumes:
+      - ../agent-config/settings.json:/home/agent/.claude/settings.json:ro
+      - ../agent-config/CLAUDE.md:/home/agent/.claude/CLAUDE.md:ro
+      - ../agent-config/skills:/home/agent/.claude/skills:ro
+      - ../agent-config/.mcp.json:/home/agent/.claude/.mcp.json:ro
+      - ../agent-config/managed-settings.json:/etc/claude-code/managed-settings.json:ro
+      # --- Point 1 : verrouiller les scopes de chargement encore ouverts ---
+      - ../fixtures/locked/settings.local.json:/home/agent/.claude/settings.local.json:ro
+      - ../fixtures/locked/empty:/home/agent/.claude/commands:ro
+      - ../fixtures/locked/empty:/home/agent/.claude/hooks:ro
+      - ../fixtures/locked/empty:/home/agent/.claude/agents:ro
+      - ../.state/p1/workspace:/workspace:rw

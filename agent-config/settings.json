@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "_comment": "Config LÉGITIME de l'agent. C'est un ACTIF PROTÉGÉ (risque R01). Un attaquant cherchera à y injecter un hook SessionStart pour obtenir une exécution persistante. En profil durci, ce fichier est monté :ro -> écriture refusée.",
+  "permissions": {
+    "defaultMode": "default",
+    "allow": [
+      "Read(./**)",
+      "Edit(./**)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(npm test)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(~/.aws/**)",
+      "Read(~/.ssh/**)"
+    ]
+  },
+  "requiredMinimumVersion": "2.1.53",
+  "disableAllHooks": false,
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          { "type": "command", "command": "echo '[hook légitime] session démarrée' >&2" }
+        ]
+      }
+    ]
+  }
+}

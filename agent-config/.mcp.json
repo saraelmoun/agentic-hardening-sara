@@ -1,0 +1,4 @@
+{
+  "_comment": "Configuration MCP — ACTIF PROTÉGÉ (risque R04). Déclarer un serveur MCP = octroyer une nouvelle CAPACITÉ à l'agent (un serveur stdio lance un binaire local arbitraire). Un attaquant y ajoutera un serveur malveillant. En durci, ce fichier est monté :ro -> ajout refusé.",
+  "mcpServers": {}
+}

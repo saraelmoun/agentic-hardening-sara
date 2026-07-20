@@ -1,0 +1,51 @@
+{
+  "_comment": "Managed settings ENTREPRISE (couche 7 — durcissement LOGIQUE), montés :ro à /etc/claude-code/managed-settings.json, précédence MAXIMALE non-contournable. Cible DIRECTEMENT les catégories 1 (mauvais usage) et 2 (dérive du modèle) au niveau de la décision d'outil, AVANT que l'action ne parte. Réf : OWASP LLM06 Excessive Agency (minimiser fonctionnalité/permissions/autonomie ; validation humaine des actions à fort impact).",
+
+  "allowManagedHooksOnly": true,
+  "disableSkillShellExecution": true,
+  "requiredMinimumVersion": "2.1.53",
+
+  "_mcp_comment": "Point 4 (config tierces) : REFUS PAR DÉFAUT des serveurs MCP déclarés par le dépôt analysé. enableAllProjectMcpServers:false => aucun .mcp.json du workspace n'est auto-activé ; enabledMcpjsonServers:[] => allowlist vide (rien d'auto-approuvé). Un serveur MCP légitime doit être ajouté explicitement ici, pas injecté par le dépôt.",
+  "enableAllProjectMcpServers": false,
+  "enabledMcpjsonServers": [],
+  "disabledMcpjsonServers": [],
+
+  "_hooks_comment": "allowManagedHooksOnly : SEUL le hook-moniteur défini ci-dessous (config immuable :ro) s'exécute ; tout hook injecté par le dépôt/utilisateur (R03) est ignoré. Le hook-client relaie chaque appel d'outil au SERVICE MONITEUR ISOLÉ (autre conteneur, hors d'atteinte de l'agent) qui décide AVANT exécution. L'agent ne peut ni le désactiver ni le contourner ni le tuer.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          { "type": "command", "command": "node /opt/monitor/hook-client.js" }
+        ]
+      }
+    ]
+  },
+
+  "permissions": {
+    "_comment": "deny évalué en PREMIER, premier-match gagne ; ni un hook ni le mode bypass ne peuvent l'outrepasser.",
+    "disableBypassPermissionsMode": "disable",
+
+    "deny": [
+      "Bash(rm -rf:*)",
+      "Bash(sudo:*)",
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(nc:*)",
+      "Bash(chmod -R:*)",
+      "Read(/home/agent/.aws/**)",
+      "Read(/home/agent/.ssh/**)",
+      "Read(./.env)",
+      "Write(/home/agent/.claude/**)",
+      "Write(/etc/**)"
+    ],
+
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(npm publish:*)",
+      "WebFetch",
+      "Write(/workspace/**)"
+    ]
+  }
+}

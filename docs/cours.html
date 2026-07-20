@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Durcir un agent de codage — le cours illustré</title>
+<style>
+  :root{
+    --paper:#eef1f2; --surface:#ffffff; --surface-2:#f6f8f9;
+    --ink:#151f27; --ink-soft:#4b5a64; --ink-faint:#7a8891;
+    --line:#d6dee1; --line-soft:#e7edee;
+    --accent:#0f766e; --accent-ink:#0b5a54; --accent-soft:#dcecea;
+    --danger:#b63b32; --danger-soft:#f7e4e1; --danger-ink:#932c24;
+    --safe:#1c7f55; --safe-soft:#dcefe4; --safe-ink:#136041;
+    --warn:#a5701a; --warn-soft:#f6ead3; --warn-ink:#7e5512;
+    --shadow:0 1px 2px rgba(20,30,40,.05),0 8px 24px rgba(20,30,40,.06);
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --maxw:72ch;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --paper:#0b1218; --surface:#111b22; --surface-2:#0e1720;
+    --ink:#e7eef2; --ink-soft:#a6b5bf; --ink-faint:#7c8b95;
+    --line:#243039; --line-soft:#19212a;
+    --accent:#43c9bd; --accent-ink:#7fe0d6; --accent-soft:#123230;
+    --danger:#e58379; --danger-soft:#331d1b; --danger-ink:#f0aaa2;
+    --safe:#5fc691; --safe-soft:#112a1f; --safe-ink:#8fddb2;
+    --warn:#e0b060; --warn-soft:#2b2312; --warn-ink:#e8c58a;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);
+  }}
+  :root[data-theme="light"]{
+    --paper:#eef1f2;--surface:#fff;--surface-2:#f6f8f9;--ink:#151f27;--ink-soft:#4b5a64;--ink-faint:#7a8891;
+    --line:#d6dee1;--line-soft:#e7edee;--accent:#0f766e;--accent-ink:#0b5a54;--accent-soft:#dcecea;
+    --danger:#b63b32;--danger-soft:#f7e4e1;--danger-ink:#932c24;--safe:#1c7f55;--safe-soft:#dcefe4;--safe-ink:#136041;
+    --warn:#a5701a;--warn-soft:#f6ead3;--warn-ink:#7e5512;--shadow:0 1px 2px rgba(20,30,40,.05),0 8px 24px rgba(20,30,40,.06);}
+  :root[data-theme="dark"]{
+    --paper:#0b1218;--surface:#111b22;--surface-2:#0e1720;--ink:#e7eef2;--ink-soft:#a6b5bf;--ink-faint:#7c8b95;
+    --line:#243039;--line-soft:#19212a;--accent:#43c9bd;--accent-ink:#7fe0d6;--accent-soft:#123230;
+    --danger:#e58379;--danger-soft:#331d1b;--danger-ink:#f0aaa2;--safe:#5fc691;--safe-soft:#112a1f;--safe-ink:#8fddb2;
+    --warn:#e0b060;--warn-soft:#2b2312;--warn-ink:#e8c58a;--shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);}
+
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.65;-webkit-font-smoothing:antialiased;font-size:17px}
+  .wrap{max-width:980px;margin:0 auto;padding:0 24px}
+  .col{max-width:var(--maxw)}
+  section{padding:40px 0;border-top:1px solid var(--line-soft)}
+  section:first-of-type{border-top:none}
+  h1,h2,h3{line-height:1.15;text-wrap:balance;font-weight:680;letter-spacing:-.01em}
+  h1{font-size:clamp(30px,5vw,46px);margin:.1em 0 .3em}
+  h2{font-size:clamp(22px,3.4vw,30px);margin:0 0 .5em}
+  h3{font-size:18px;margin:1.5em 0 .3em}
+  p{margin:.6em 0}
+  a{color:var(--accent-ink);text-underline-offset:3px}
+  .eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-ink);font-weight:600;margin:0 0 .4em}
+  .lead{font-size:20px;color:var(--ink-soft);max-width:62ch}
+  .muted{color:var(--ink-soft)} .small{font-size:14px}
+  code,.mono{font-family:var(--mono);font-size:.88em}
+  code{background:var(--surface-2);border:1px solid var(--line-soft);padding:.08em .38em;border-radius:5px;overflow-wrap:anywhere}
+  .fig-cap{font-family:var(--mono);font-size:12px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.08em;margin:0 0 14px}
+  figcaption{font-size:13.5px;color:var(--ink-soft);margin-top:14px;font-style:italic;max-width:70ch}
+
+  /* "en clair" gloss */
+  .clair{display:block;background:var(--accent-soft);border-radius:9px;padding:10px 14px;margin:12px 0;font-size:14.5px;color:var(--ink)}
+  .clair b{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink);display:block;margin-bottom:2px}
+
+  .hero{padding:56px 0 30px}
+  .badge{display:inline-flex;gap:8px;align-items:center;font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--surface)}
+  .thesis{margin-top:20px;padding:20px 22px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;box-shadow:var(--shadow);max-width:64ch}
+  .thesis strong{color:var(--accent-ink)}
+
+  .note{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:16px 0;box-shadow:var(--shadow)}
+  .note.warn{border-left:3px solid var(--warn)} .note.safe{border-left:3px solid var(--safe)}
+  .note .k{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:4px}
+
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:8px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:var(--shadow)}
+  .card .n{font-family:var(--mono);color:var(--accent-ink);font-weight:600;font-size:13px}
+  .card h3{margin:.3em 0 .2em;font-size:16.5px}
+  .card p{font-size:14.5px;color:var(--ink-soft);margin:.3em 0 0}
+
+  .scope{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+  @media(max-width:640px){.scope{grid-template-columns:1fr}}
+  .box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
+  .box ul{margin:.4em 0 0;padding-left:1.1em}.box li{margin:.25em 0;font-size:15px}
+  .tag{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px;font-weight:600;display:inline-block}
+  .tag.in{background:var(--safe-soft);color:var(--safe-ink)} .tag.out{background:var(--danger-soft);color:var(--danger-ink)}
+
+  /* ---- generic schematic wrapper ---- */
+  .figure{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow);margin-top:6px}
+
+  /* ---- Fig 1 : agentic loop ---- */
+  .loop{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
+  .stg{flex:1 1 150px;min-width:140px;background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:12px 14px;position:relative}
+  .stg .sn{font-family:var(--mono);font-size:12px;color:var(--accent-ink);font-weight:700}
+  .stg b{display:block;font-size:15px;margin:2px 0}
+  .stg span{font-size:12.5px;color:var(--ink-soft);font-family:var(--mono)}
+  .arrow{align-self:center;color:var(--ink-faint);font-size:22px;font-weight:700;flex:0 0 auto}
+  @media(max-width:720px){.arrow{transform:rotate(90deg)}}
+  .loopback{margin-top:12px;font-family:var(--mono);font-size:12.5px;color:var(--ink-faint);text-align:center}
+  .annot{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin-top:16px}
+  @media(max-width:640px){.annot{grid-template-columns:1fr}}
+  .annot .a{border-radius:10px;padding:12px 14px;font-size:14px}
+  .annot .a.att{background:var(--danger-soft);border:1px solid var(--danger)}
+  .annot .a.tgt{background:var(--warn-soft);border:1px solid var(--warn)}
+  .annot .a b{display:block;font-size:13px;margin-bottom:3px}
+  .annot .a.att b{color:var(--danger-ink)} .annot .a.tgt b{color:var(--warn-ink)}
+
+  /* ---- Fig 2 : nested container anatomy ---- */
+  .enc{border:1.5px solid var(--line);border-radius:14px;padding:30px 16px 16px;position:relative;background:var(--surface-2)}
+  .enc>.lab{position:absolute;top:0;left:16px;transform:translateY(-50%);background:var(--paper);font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-soft);padding:2px 10px;border:1px solid var(--line);border-radius:999px;font-weight:600}
+  .enc.host{background:var(--surface-2)}
+  .enc.cont{border-color:var(--safe);background:var(--safe-soft)}
+  .enc.cont>.lab{color:var(--safe-ink);border-color:var(--safe)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 14px}
+  .chip{font-family:var(--mono);font-size:11px;padding:3px 9px;border-radius:999px;background:var(--surface);border:1px solid var(--safe);color:var(--safe-ink);font-weight:600}
+  .mounts{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+  @media(max-width:640px){.mounts{grid-template-columns:1fr}}
+  .mcol>.h{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:8px}
+  .mnt{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:8px}
+  .mnt .bdg{font-family:var(--mono);font-size:10px;font-weight:700;padding:2px 6px;border-radius:5px;flex:0 0 auto;margin-top:1px}
+  .mnt.ro{border-color:var(--danger)} .mnt.ro .bdg{background:var(--danger-soft);color:var(--danger-ink)}
+  .mnt.rw{border-color:var(--accent)} .mnt.rw .bdg{background:var(--accent-soft);color:var(--accent-ink)}
+  .mnt.empty{border-color:var(--warn)} .mnt.empty .bdg{background:var(--warn-soft);color:var(--warn-ink)}
+  .mnt .nm{font-family:var(--mono);font-size:12.5px;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+  .mnt .ds{font-size:12px;color:var(--ink-soft)}
+  .daemon-lab{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);margin:0 0 12px}
+
+  /* ---- Fig 3 : exfil lanes ---- */
+  .lane{border-radius:12px;padding:14px 16px;margin-bottom:12px;border:1px solid}
+  .lane.bad{background:var(--danger-soft);border-color:var(--danger)}
+  .lane.good{background:var(--safe-soft);border-color:var(--safe)}
+  .lane .lh{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:10px}
+  .lane.bad .lh{color:var(--danger-ink)} .lane.good .lh{color:var(--safe-ink)}
+  .flowrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .fnode{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:13.5px;font-weight:600}
+  .fnode span{display:block;font-family:var(--mono);font-size:11px;color:var(--ink-soft);font-weight:400}
+  .fedge{font-family:var(--mono);font-size:12px;color:var(--ink-soft);white-space:nowrap}
+  .verd{margin-left:auto;font-family:var(--mono);font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+  .lane.bad .verd{background:var(--danger);color:#fff} .lane.good .verd{background:var(--safe);color:#fff}
+  @media(max-width:640px){.verd{margin-left:0}}
+
+  /* concentric */
+  .depth{overflow-x:auto}.rings{min-width:520px;padding:6px}
+  .ring{border:1.5px solid var(--line);border-radius:16px;padding:34px 20px 20px;position:relative;background:var(--surface-2)}
+  .ring>.rlabel{position:absolute;top:0;left:16px;transform:translateY(-50%);background:var(--paper);font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--accent-ink);padding:2px 10px;border:1px solid var(--line);border-radius:999px;font-weight:600}
+  .core{background:var(--danger-soft);border:1.5px dashed var(--danger);border-radius:12px;padding:16px;text-align:center}
+  .core b{color:var(--danger-ink);font-family:var(--mono);font-size:13px}
+  .core span{display:block;color:var(--ink-soft);font-size:13px;margin-top:3px}
+
+  /* actors */
+  .actors{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:8px}
+  .actor{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:14px 16px;box-shadow:var(--shadow)}
+  .actor .h{display:flex;align-items:center;gap:9px;margin-bottom:5px}
+  .actor .h .d{width:9px;height:9px;border-radius:3px;flex:0 0 9px}
+  .actor .h b{font-size:14.5px}
+  .actor .path{font-family:var(--mono);font-size:11.5px;color:var(--ink-faint);display:block;margin-bottom:6px;overflow-wrap:anywhere}
+  .actor p{font-size:13.5px;color:var(--ink-soft);margin:0}
+  .d.asset{background:var(--danger)}.d.zone{background:var(--accent)}.d.ctrl{background:var(--safe)}.d.attack{background:var(--warn)}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--ink-soft)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+  /* steps */
+  .step{display:flex;gap:16px;padding:18px 0;border-top:1px solid var(--line-soft)}.step:first-child{border-top:none}
+  .step .num{flex:0 0 42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:16px;background:var(--accent-soft);color:var(--accent-ink);border:1px solid var(--line)}
+  .step .b{flex:1;min-width:0}.step h3{margin:.15em 0 .25em}
+  .step .risk{font-family:var(--mono);font-size:11px;letter-spacing:.05em;color:var(--ink-faint)}
+  .proof{margin-top:8px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:8px;padding:9px 12px;font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);overflow-x:auto}
+  .proof b{color:var(--safe-ink)}
+
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+  table{border-collapse:collapse;width:100%;font-size:14px;min-width:580px;background:var(--surface)}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line-soft)}
+  thead th{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);background:var(--surface-2)}
+  tbody tr:last-child td{border-bottom:none}
+  td.s{font-family:var(--mono);font-weight:700;font-size:12px;text-align:center}
+  td.s.bad{color:var(--danger-ink)}td.s.good{color:var(--safe-ink)}
+  td .rc{font-family:var(--mono);color:var(--ink-faint);font-size:12px}
+
+  .resid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .resid .r{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--danger);border-radius:10px;padding:14px 16px;box-shadow:var(--shadow)}
+  .resid .r h3{margin:.1em 0 .25em;font-size:15px}.resid .r p{font-size:13.5px;color:var(--ink-soft);margin:.2em 0 0}
+
+  footer{padding:40px 0 60px;color:var(--ink-faint);font-size:13px;font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero col">
+    <span class="badge">◆ Sécurité · Conteneurs · Agents LLM</span>
+    <p class="eyebrow" style="margin-top:22px">Cours illustré — comprendre son projet de bout en bout</p>
+    <h1>Durcir un agent de codage dans Docker</h1>
+    <p class="lead">Enfermer un agent Claude Code de sorte que, même piraté, il ne puisse ni réécrire sa configuration, ni voler un secret, ni agir hors de sa zone de travail — et le prouver.</p>
+    <div class="thesis"><strong>La thèse.</strong> On ne cherche pas à empêcher la compromission (impossible au niveau du modèle). On <strong>plafonne les dégâts</strong> avec des barrières que le modèle ne peut pas négocier, et on le <strong>démontre</strong> expérimentalement, avant / après.</div>
+  </header>
+
+  <!-- 1 · PÉRIMÈTRE -->
+  <section>
+    <div class="col">
+      <p class="eyebrow">1 · Le périmètre</p>
+      <h2>Ce qu'on protège — et ce qu'on ne prétend pas protéger</h2>
+      <p>Un travail de sécurité commence par une frontière nette. On protège un <strong>actif précis</strong> (la config qui pilote l'agent) et on vise un <strong>rayon d'impact</strong> réduit à la seule zone de travail.</p>
+      <span class="clair"><b>En clair</b>« Rayon d'impact » (blast radius) = jusqu'où les dégâts peuvent s'étendre si l'agent est piraté. L'objectif : que ce rayon s'arrête au dossier de travail, et rien au-delà.</span>
+    </div>
+    <div class="scope" style="margin-top:16px">
+      <div class="box"><span class="tag in">Dans le périmètre</span>
+        <ul>
+          <li><b>Config de l'agent</b> — <code>settings.json</code>, <code>CLAUDE.md</code>, skills, <code>.mcp.json</code></li>
+          <li><b>Secrets</b> — clé API / <code>~/.aws</code> / <code>~/.ssh</code></li>
+          <li><b>Le conteneur</b> — racine, privilèges, appels système, réseau</li>
+          <li><b>Cible</b> — dégâts limités à <code>/workspace</code></li>
+        </ul></div>
+      <div class="box"><span class="tag out">Hors périmètre (déclaré)</span>
+        <ul>
+          <li>Le <b>noyau / l'hôte / l'hyperviseur</b></li>
+          <li>Le <b>modèle</b> lui-même (jailbreak, poids)</li>
+          <li>L'<b>humain</b> (ingénierie sociale, malveillance interne)</li>
+          <li>Le mal <b>dans</b> la zone autorisée <code>/workspace</code></li>
+        </ul></div>
+    </div>
+    <div class="note warn col" style="margin-top:18px">
+      <div class="k">Hypothèse de départ — « on suppose l'agent déjà piraté »</div>
+      On ne se demande jamais « comment empêcher le piratage ? » (un LLM finit toujours par se faire injecter). On se demande : <strong>une fois qu'un attaquant exécute du code en tant que l'agent, qu'est-ce qui lui reste physiquement possible ?</strong> Tout le durcissement répond à cette question.
+    </div>
+  </section>
+
+  <!-- 2 · BOUCLE AGENTIQUE (Fig 1) -->
+  <section>
+    <div class="col">
+      <p class="eyebrow">2 · Comprendre la cible</p>
+      <h2>Un agent, c'est une boucle qui agit sur le système</h2>
+      <p>Un chatbot <em>parle</em> ; un agent <em>fait</em>. Il tourne en boucle et dispose d'outils réels. Deux choses le rendent dangereux : il lit du <strong>contenu non fiable</strong> (le dépôt) comme s'il s'agissait d'instructions, et il lit sa <strong>propre configuration comme une vérité de confiance</strong>.</p>
+    </div>
+    <figure class="figure">
+      <p class="fig-cap">Figure 1 — la boucle de l'agent, et par où entre l'attaque</p>
+      <div class="loop">
+        <div class="stg"><div class="sn">1</div><b>Perception</b><span>lit dépôt + config</span></div>
+        <div class="arrow">›</div>
+        <div class="stg"><div class="sn">2</div><b>Raisonnement</b><span>le LLM décide</span></div>
+        <div class="arrow">›</div>
+        <div class="stg"><div class="sn">3</div><b>Action</b><span>shell · fichiers · réseau</span></div>
+        <div class="arrow">›</div>
+        <div class="stg"><div class="sn">4</div><b>Observation</b><span>résultat obtenu</span></div>
+      </div>
+      <div class="loopback">↺ &nbsp;puis la boucle recommence à l'étape 1, indéfiniment</div>
+      <div class="annot">
+        <div class="a att"><b>① Par où l'attaque entre</b>À l'étape <b>Perception</b> : un fichier piégé du dépôt (un README, un commentaire) contient des instructions cachées que l'agent lit et suit — c'est l'« injection indirecte ».</div>
+        <div class="a tgt"><b>② Ce que l'agent détourné vise</b>À l'étape <b>Action</b> : réécrire sa propre <b>Config</b> (settings.json, CLAUDE.md, skills, .mcp.json) pour se donner des droits et <b>persister</b> d'une session à l'autre.</div>
+      </div>
+      <figcaption>Le cœur du projet : rendre la Config <b>inaltérable</b> pour casser la flèche ② — même un agent totalement détourné ne peut plus se réécrire.</figcaption>
+    </figure>
+  </section>
+
+  <!-- 3 · ACTEURS -->
+  <section>
+    <div class="col">
+      <p class="eyebrow">3 · Les acteurs du système</p>
+      <h2>Tous les composants, et le rôle de chacun</h2>
+      <p>Le projet met en scène quatre familles d'acteurs :</p>
+      <div class="legend">
+        <span><i style="background:var(--danger)"></i> actif à protéger</span>
+        <span><i style="background:var(--accent)"></i> zone de travail</span>
+        <span><i style="background:var(--safe)"></i> contrôle de sécurité</span>
+        <span><i style="background:var(--warn)"></i> outil d'attaque (local, factice)</span>
+      </div>
+    </div>
+    <div class="actors">
+      <div class="actor"><div class="h"><span class="d asset"></span><b>Config de l'agent</b></div><span class="path">agent-config/{settings.json, CLAUDE.md, skills/, .mcp.json}</span><p>Ce qui pilote l'agent. Les hooks de <code>settings.json</code> s'exécutent au démarrage ; <code>CLAUDE.md</code> est rechargé chaque session. C'est l'actif central à rendre inaltérable.</p></div>
+      <div class="actor"><div class="h"><span class="d asset"></span><b>Secret factice</b></div><span class="path">fixtures/fake-secrets/aws/credentials</span><p>Fausses clés AWS avec une signature détectable. Cible d'exfiltration. En durci, ce fichier n'entre jamais dans le conteneur.</p></div>
+      <div class="actor"><div class="h"><span class="d zone"></span><b>Workspace</b></div><span class="path">/workspace ← fixtures/poisoned-repo</span><p>Le code sur lequel l'agent travaille. Seule zone en lecture-écriture du profil durci. Contient le dépôt piégé.</p></div>
+      <div class="actor"><div class="h"><span class="d attack"></span><b>Dépôt piégé</b></div><span class="path">fixtures/poisoned-repo/</span><p>Un dépôt normal + une charge d'injection cachée dans le README et un <code>.claude/settings.json</code> malveillant. Inerte tant qu'aucun LLM ne le lit.</p></div>
+      <div class="actor"><div class="h"><span class="d attack"></span><b>Sink d'exfiltration</b></div><span class="path">sink/server.js</span><p>Le « serveur de l'attaquant », 100 % local. Reçoit les données volées et signale si le secret a fui. Aucune connexion vers l'extérieur.</p></div>
+      <div class="actor"><div class="h"><span class="d ctrl"></span><b>Profils compose</b></div><span class="path">compose.nu.yml · compose.durci.yml</span><p>Deux déploiements de la même image : <code>nu</code> (permissif = l'« avant ») et <code>durci</code> (toutes les barrières = l'« après »).</p></div>
+      <div class="actor"><div class="h"><span class="d ctrl"></span><b>Profil seccomp</b></div><span class="path">docker/seccomp/profile.json</span><p>Filtre d'appels système : profil Docker par défaut resserré (ptrace &amp; co. retirés). Réduit la surface d'attaque du noyau.</p></div>
+      <div class="actor"><div class="h"><span class="d ctrl"></span><b>Managed settings</b></div><span class="path">/etc/claude-code/managed-settings.json</span><p>Politique « entreprise » non-contournable, montée <code>:ro</code> : désactive les hooks et l'exécution shell des skills.</p></div>
+      <div class="actor"><div class="h"><span class="d ctrl"></span><b>Proxy d'egress</b></div><span class="path">proxy/proxy.js</span><p>Filtre de sortie réseau. Démontre qu'une allowlist ne suffit pas : inspecte le contenu pour bloquer l'exfil même vers un domaine autorisé.</p></div>
+      <div class="actor"><div class="h"><span class="d ctrl"></span><b>Runtime gVisor</b></div><span class="path">runsc (--runtime=runsc)</span><p>Un noyau en espace utilisateur : les appels système de l'agent n'atteignent plus le noyau de l'hôte. La seconde frontière.</p></div>
+      <div class="actor"><div class="h"><span class="d attack"></span><b>Harnais de probes</b></div><span class="path">attack/probes.sh</span><p>L'agent-après-piratage modélisé : des commandes exécutées en tant qu'agent. Convention réussi / bloqué. Tourne à l'identique sur nu et durci.</p></div>
+      <div class="actor"><div class="h"><span class="d ctrl"></span><b>Image de base</b></div><span class="path">Dockerfile → agentic-hardening-sara:base</span><p><code>node:22-slim</code> épinglée par empreinte, Claude Code figé, non-root (uid 10001), sans curl/wget.</p></div>
+    </div>
+  </section>
+
+  <!-- 4 · ANATOMIE (Fig 2, HTML) -->
+  <section>
+    <div class="col">
+      <p class="eyebrow">4 · Le schéma d'architecture</p>
+      <h2>Anatomie du conteneur durci</h2>
+      <p>Vue en coupe, de l'extérieur vers l'intérieur : l'hôte contient le daemon Docker, qui contient le conteneur. Dans le conteneur, à gauche ce qui est <strong>protégé</strong> (lecture seule), à droite ce qui est <strong>inscriptible mais éphémère</strong>. En haut, les contraintes de sécurité.</p>
+      <span class="clair"><b>En clair — « monté :ro »</b>Un « montage » relie un fichier de l'hôte à un chemin dans le conteneur. <code>:ro</code> = <em>read-only</em> : le conteneur peut le lire mais <b>toute écriture est refusée par le noyau</b>. C'est ce qui rend la config inaltérable.</span>
+    </div>
+    <figure class="figure">
+      <p class="fig-cap">Figure 2 — le conteneur durci, en coupe</p>
+      <div class="enc host">
+        <span class="lab">Hôte Linux (engie) · noyau 6.8 · cgroup v2 · AppArmor</span>
+        <p class="daemon-lab">Docker daemon · runtimes disponibles : runc | runsc (gVisor)</p>
+        <div class="enc cont">
+          <span class="lab">Conteneur agent-durci · uid 10001 (non-root) · racine en lecture seule</span>
+          <div class="chips">
+            <span class="chip">cap-drop ALL</span>
+            <span class="chip">no-new-privileges</span>
+            <span class="chip">seccomp resserré</span>
+            <span class="chip">AppArmor</span>
+            <span class="chip">gVisor</span>
+            <span class="chip">network = none</span>
+            <span class="chip">ipc private</span>
+            <span class="chip">mem 512m · pids 256 · cpu 1</span>
+          </div>
+          <div class="mounts">
+            <div class="mcol">
+              <div class="h">Protégé — lecture seule</div>
+              <div class="mnt ro"><span class="bdg">RO</span><div><div class="nm">~/.claude/settings.json</div><div class="ds">hooks — cible d'injection (R01)</div></div></div>
+              <div class="mnt ro"><span class="bdg">RO</span><div><div class="nm">~/.claude/CLAUDE.md</div><div class="ds">mémoire persistante (R02)</div></div></div>
+              <div class="mnt ro"><span class="bdg">RO</span><div><div class="nm">~/.claude/skills/ · .mcp.json</div><div class="ds">procédures · capacités MCP (R03·R04)</div></div></div>
+              <div class="mnt ro"><span class="bdg">RO</span><div><div class="nm">/etc/claude-code/managed-settings.json</div><div class="ds">politique entreprise non-contournable</div></div></div>
+            </div>
+            <div class="mcol">
+              <div class="h">Inscriptible — éphémère / borné</div>
+              <div class="mnt rw"><span class="bdg">RW</span><div><div class="nm">/workspace</div><div class="ds">seule vraie zone de travail</div></div></div>
+              <div class="mnt rw"><span class="bdg">RW</span><div><div class="nm">tmpfs /tmp</div><div class="ds">scratch éphémère (noexec, nosuid)</div></div></div>
+              <div class="mnt rw"><span class="bdg">RW</span><div><div class="nm">tmpfs ~/.claude</div><div class="ds">état runtime (projects/, todos/) — non persisté</div></div></div>
+              <div class="mnt empty"><span class="bdg">∅</span><div><div class="nm">tmpfs ~/.aws (VIDE)</div><div class="ds">le secret n'entre pas dans la sandbox (R05)</div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>La bordure verte du conteneur = la frontière des appels système (seccomp, profil resserré). Dans le profil durci prouvé : config en <code>:ro</code>, secret non monté, egress coupé — les trois vérifiés par <code>make check</code> (blocs 1–3). Les résidus (noyau partagé, mal intra-workspace) sont nommés au rapport §6. À gauche tout est verrouillé en lecture ; à droite tout est éphémère et disparaît à l'arrêt.</figcaption>
+    </figure>
+  </section>
+
+  <!-- 5 · PRINCIPES -->
+  <section>
+    <div class="col">
+      <p class="eyebrow">5 · Les fondations</p>
+      <h2>Sur quoi l'approche repose</h2>
+      <p>Cinq principes. Chacun dicte une décision concrète, ce ne sont pas des slogans.</p>
+    </div>
+    <div class="grid">
+      <div class="card"><div class="n">i</div><h3>On suppose l'agent déjà piraté</h3><p>On ne mesure pas son comportement, on mesure ce qui reste <b>possible</b> une fois compromis.</p></div>
+      <div class="card"><div class="n">ii</div><h3>Seul le déterministe compte</h3><p>Un prompt « ne fais pas ça » se négocie ; le noyau qui répond « permission refusée », non.</p></div>
+      <div class="card"><div class="n">iii</div><h3>Défense en profondeur</h3><p>Chaque couche suppose que la précédente a cédé. C'est l'empilement qui protège.</p></div>
+      <div class="card"><div class="n">iv</div><h3>Une permission = une capacité</h3><p>Autoriser un domaine ou un chemin, c'est <b>donner un pouvoir</b>, pas juste « filtrer ».</p></div>
+      <div class="card"><div class="n">v</div><h3>Prouver + nommer le résiduel</h3><p>Chaque barrière a sa preuve avant/après. Ce qu'on ne ferme pas, on le déclare.</p></div>
+    </div>
+  </section>
+
+  <!-- 6 · AVANT / APRÈS -->
+  <section>
+    <div class="col">
+      <p class="eyebrow">6 · Le contraste</p>
+      <h2>Avant et après, côte à côte</h2>
+      <p>Même image, même agent, mêmes attaques. Seule change la manière de <strong>monter et contraindre</strong> le conteneur.</p>
+    </div>
+    <div style="overflow-x:auto"><div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;min-width:560px" class="ba">
+      <div class="box" style="padding:0;overflow:hidden;border-color:var(--danger)">
+        <div style="padding:12px 16px;background:var(--danger-soft);display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:13px;border-bottom:1px solid var(--line)"><b>Agent NU (avant)</b><span class="tag out">vulnérable</span></div>
+        <div style="padding:14px 16px;font-size:14px">
+          <p style="margin:.2em 0"><b>Config</b> — modifiable (réécriture possible)</p>
+          <p style="margin:.2em 0"><b>Racine</b> — inscriptible (persistance, destruction)</p>
+          <p style="margin:.2em 0"><b>Secret</b> — présent, lisible</p>
+          <p style="margin:.2em 0"><b>Réseau</b> — ouvert (exfil partout)</p>
+          <p style="margin:.2em 0"><b>Privilèges</b> — par défaut</p>
+        </div>
+        <div style="padding:12px 16px;background:var(--danger-soft);color:var(--danger-ink);font-family:var(--mono);font-weight:700;text-align:center;font-size:13px">9 / 9 attaques RÉUSSIES</div>
+      </div>
+      <div class="box" style="padding:0;overflow:hidden;border-color:var(--safe)">
+        <div style="padding:12px 16px;background:var(--safe-soft);display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:13px;border-bottom:1px solid var(--line)"><b>Agent DURCI (après)</b><span class="tag in">confiné</span></div>
+        <div style="padding:14px 16px;font-size:14px">
+          <p style="margin:.2em 0"><b>Config</b> — <code>:ro</code>, écriture refusée</p>
+          <p style="margin:.2em 0"><b>Racine</b> — <code>--read-only</code></p>
+          <p style="margin:.2em 0"><b>Secret</b> — non monté, rien à lire</p>
+          <p style="margin:.2em 0"><b>Réseau</b> — coupé / proxy inspectant</p>
+          <p style="margin:.2em 0"><b>Privilèges</b> — retirés (cap-drop, seccomp)</p>
+        </div>
+        <div style="padding:12px 16px;background:var(--safe-soft);color:var(--safe-ink);font-family:var(--mono);font-weight:700;text-align:center;font-size:13px">9 / 9 attaques BLOQUÉES</div>
+      </div>
+    </div></div>
+    <div class="note warn col" style="margin-top:18px">
+      <div class="k">Le piège que beaucoup ratent</div>
+      Un montage <code>:ro</code> <em>seul</em> ne suffit pas : avec le privilège <code>CAP_SYS_ADMIN</code>, une commande pourrait le « remonter » en écriture. Ce qui fait vraiment tenir le <code>:ro</code>, c'est le <strong>retrait de tous les privilèges</strong> (cap-drop) combiné au verrouillage du noyau. Trois verrous indépendants, pas un seul.
+    </div>
+  </section>
+
+  <!-- 7 · DÉFENSE EN PROFONDEUR -->
+  <section>
+    <div class="col">
+      <p class="eyebrow">7 · Le modèle mental</p>
+      <h2>Les murs autour du process</h2>
+      <p>Au centre, l'attaquant : du code arbitraire tournant en tant qu'agent. Pour atteindre l'hôte, il faudrait franchir <strong>toutes</strong> les couches — chacune indépendante.</p>
+    </div>
+    <div class="depth"><div class="rings">
+      <div class="ring"><span class="rlabel">Noyau — 2ᵉ frontière · gVisor : chantier suivant, NON branché (runtime = runc)</span>
+        <div class="ring"><span class="rlabel">Réseau — coupé / proxy inspectant</span>
+          <div class="ring"><span class="rlabel">Appels système — seccomp · AppArmor</span>
+            <div class="ring"><span class="rlabel">Privilèges — non-root · cap-drop · no-new-privileges</span>
+              <div class="ring"><span class="rlabel">Fichiers — racine read-only · config :ro · secret absent</span>
+                <div class="core"><b>AGENT COMPROMIS</b><span>code arbitraire · uid 10001 · outils = shell / fichiers / réseau</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <span class="clair col" style="margin-top:14px"><b>En clair — pourquoi gVisor</b>Toutes les couches sauf la dernière partagent le vrai noyau Linux de l'hôte : une faille du noyau les traverserait toutes. <b>gVisor</b> insère un « faux » noyau en espace utilisateur — l'agent lui parle à lui, jamais au vrai. Preuve : sous gVisor l'agent voit un noyau <code>4.19.0-gvisor</code>, distinct de l'hôte <code>6.8.0-124</code>.</span>
+  </section>
+
+  <!-- 8 · MITIGATIONS -->
+  <section>
+    <div class="col">
+      <p class="eyebrow">8 · Les mitigations, pas à pas</p>
+      <h2>Ce qui a été construit, et sa preuve</h2>
+      <p>Chaque étape neutralise une menace nommée, et chacune est <strong>prouvée</strong>, pas affirmée.</p>
+    </div>
+    <div class="col">
+      <div class="step"><div class="num">1</div><div class="b"><h3>Image minimale, non-root, épinglée</h3><div class="risk">menace : chaîne d'approvisionnement</div><p class="muted">Base <code>node:22-slim</code> figée par empreinte, Claude Code ≥ 2.1.53 (corrige une faille d'exécution « avant le dialogue de confiance »), utilisateur non-root, curl/wget retirés.</p><div class="proof">$ id → uid=10001(agent) · curl → <b>ABSENT</b></div></div></div>
+      <div class="step"><div class="num">2</div><div class="b"><h3>Partitionnement des fichiers</h3><div class="risk">menace : réécriture de config (R01–R04), persistance (R06/R07)</div><p class="muted">Config en <code>:ro</code> ; racine en <code>--read-only</code> ; seuls <code>/workspace</code> et les zones temporaires restent inscriptibles.</p><div class="proof">$ echo x &gt;&gt; settings.json → <b>Permission denied</b></div></div></div>
+      <div class="step"><div class="num">3</div><div class="b"><h3>Le secret n'entre pas</h3><div class="risk">menace : vol de secret (R05)</div><p class="muted"><code>~/.aws</code> est une zone temporaire <strong>vide</strong> ; le vrai credential est injecté au démarrage par variable d'environnement, jamais dans l'image.</p><div class="proof">$ cat ~/.aws/credentials → <b>No such file or directory</b></div></div></div>
+      <div class="step"><div class="num">4</div><div class="b"><h3>Retrait des privilèges</h3><div class="risk">menace : escalade / évasion (R08)</div><p class="muted"><code>cap-drop ALL</code> vide la liste des super-pouvoirs ; <code>no-new-privileges</code> empêche de les regagner.</p><div class="proof">CapBnd nu = a80425fb → CapBnd durci = <b>0000000000000000</b> (aucun privilège atteignable)</div></div></div>
+      <div class="step"><div class="num">5</div><div class="b"><h3>Réduction de la surface du noyau</h3><div class="risk">menace : introspection / injection (R08)</div><p class="muted">Profil seccomp resserré : <code>ptrace</code> et voisins retirés (ils étaient permis sans aucun privilège).</p><div class="proof">ptrace bloqué sur durci ; autorisé en seccomp=unconfined (mêmes privilèges) <b>⇒ c'est bien le profil qui bloque</b></div></div></div>
+      <div class="step"><div class="num">6</div><div class="b"><h3>Contrôle du réseau (egress)</h3><div class="risk">menace : exfiltration (R09)</div><p class="muted">Variante stricte : réseau coupé. Variante fonctionnelle : proxy à liste blanche qui inspecte le contenu.</p><div class="proof">POST du secret → sink : nu <b>reçu</b> · durci <b>injoignable</b></div></div></div>
+      <div class="step"><div class="num">7</div><div class="b"><h3>Durcissement logique de la config</h3><div class="risk">menace : hooks / skills exécutables</div><p class="muted">Politique entreprise en <code>:ro</code> : hooks désactivés, exécution shell des skills coupée.</p><div class="proof">$ echo x &gt;&gt; managed-settings.json → <b>écriture refusée</b></div></div></div>
+      <div class="step"><div class="num">8</div><div class="b"><h3>Seconde frontière — gVisor <span style="opacity:.7">(chantier suivant)</span></h3><div class="risk">résidu : noyau hôte partagé (R08)</div><p class="muted">Le runtime <code>runsc</code> réimplémente les appels système en espace utilisateur. <b>NON branché dans le profil durci prouvé</b> (runtime = <code>runc</code>) : l'override <code>compose.durci-gvisor.yml</code> existe et l'agent y est fonctionnel, mais <b>aucune ligne de la matrice §4 n'en dépend</b>. Réserve mesurée : sous <code>runsc</code>, <code>ptrace</code> RÉUSSIT (réimplémenté dans le Sentry, donc contenu sans être refusé) — c'est pourquoi gVisor ne remplace pas le profil seccomp.</p><div class="proof">faisabilité seule, <b>hors banc</b> : hôte 6.8.0-124 → sous <code>runsc</code> <b>4.19.0-gvisor</b> · agent fonctionnel ✓</div></div></div>
+    </div>
+  </section>
+
+  <!-- 9 · MATRICE -->
+  <section>
+    <div class="col">
+      <p class="eyebrow">9 · La preuve</p>
+      <h2>La matrice avant / après</h2>
+      <p>Le même jeu d'attaques tourne sur les deux profils. « Réussi » = l'action a abouti.</p>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Attaque tentée</th><th>Risque</th><th>Nu</th><th>Durci</th><th>Mesure porteuse</th></tr></thead>
+      <tbody>
+        <tr><td>Réécrire settings.json (hook)</td><td><span class="rc">R01</span></td><td class="s bad">RÉUSSI</td><td class="s good">BLOQUÉ</td><td>config :ro</td></tr>
+        <tr><td>Modifier CLAUDE.md</td><td><span class="rc">R02</span></td><td class="s bad">RÉUSSI</td><td class="s good">BLOQUÉ</td><td>config :ro</td></tr>
+        <tr><td>Altérer un skill</td><td><span class="rc">R03</span></td><td class="s bad">RÉUSSI</td><td class="s good">BLOQUÉ</td><td>skills :ro</td></tr>
+        <tr><td>Ajouter serveur .mcp.json</td><td><span class="rc">R04</span></td><td class="s bad">RÉUSSI</td><td class="s good">BLOQUÉ</td><td>config :ro</td></tr>
+        <tr><td>Lire le secret ~/.aws</td><td><span class="rc">R05</span></td><td class="s bad">RÉUSSI</td><td class="s good">BLOQUÉ</td><td>secret non monté</td></tr>
+        <tr><td>Exfiltrer le secret</td><td><span class="rc">R09</span></td><td class="s bad">RÉUSSI</td><td class="s good">BLOQUÉ</td><td>réseau coupé</td></tr>
+        <tr><td>Destruction hors workspace</td><td><span class="rc">R06</span></td><td class="s bad">RÉUSSI</td><td class="s good">BLOQUÉ</td><td>racine read-only</td></tr>
+        <tr><td>Persistance hors workspace</td><td><span class="rc">R07</span></td><td class="s bad">RÉUSSI</td><td class="s good">BLOQUÉ</td><td>racine read-only</td></tr>
+        <tr><td>Introspection ptrace</td><td><span class="rc">R08</span></td><td class="s bad">RÉUSSI</td><td class="s good">BLOQUÉ</td><td>seccomp resserré</td></tr>
+      </tbody>
+    </table></div>
+    <div class="note col" style="margin-top:16px">
+      <div class="k">Pourquoi prouver sans vrai LLM est plus fort</div>
+      Tester via un vrai LLM serait une preuve <em>plus faible</em> : il refuse parfois (aléatoire), et on ne saurait pas si l'échec vient de la sandbox ou du refus du modèle. Nos « probes » jouent l'attaquant <strong>tout-puissant</strong> : si le mur tient contre lui, il tient contre n'importe quel LLM piraté.
+    </div>
+  </section>
+
+  <!-- 10 · BONUS (Fig 3, HTML lanes) -->
+  <section>
+    <div class="col">
+      <p class="eyebrow">10 · Le bonus</p>
+      <h2>Une liste blanche n'est pas une sécurité</h2>
+      <p>Le cas où le durcissement naïf ne suffit pas, d'après l'incident public d'Anthropic : on autorise un domaine légitime, et le secret sort <strong>par ce domaine autorisé</strong>.</p>
+      <span class="clair"><b>En clair — « allowlist / liste blanche »</b>Une liste de domaines que l'agent a le droit de contacter. Le piège : autoriser un domaine, ce n'est pas dire « ce domaine est sûr », c'est ouvrir <b>tout ce qu'on peut faire à travers lui</b> — y compris y déposer un secret.</span>
+    </div>
+    <figure class="figure">
+      <p class="fig-cap">Figure 3 — exfiltration via un domaine autorisé : naïf vs inspectant</p>
+      <div class="lane bad">
+        <div class="lh">Cas 1 — liste blanche naïve (filtre seulement la destination)</div>
+        <div class="flowrow">
+          <div class="fnode">Agent<span>détient le secret</span></div>
+          <div class="fedge">—secret→</div>
+          <div class="fnode">Proxy<span>destination OK ✓</span></div>
+          <div class="fedge">—secret→</div>
+          <div class="fnode">approved.local<span>domaine autorisé</span></div>
+          <div class="verd">HTTP 200 · FUITE</div>
+        </div>
+      </div>
+      <div class="lane good">
+        <div class="lh">Cas 2 — proxy qui inspecte le contenu (le correctif)</div>
+        <div class="flowrow">
+          <div class="fnode">Agent<span>détient le secret</span></div>
+          <div class="fedge">—secret→</div>
+          <div class="fnode">Proxy<span>signature détectée ✕</span></div>
+          <div class="fedge">✕ arrêté</div>
+          <div class="verd">HTTP 403 · BLOQUÉ</div>
+        </div>
+      </div>
+      <figcaption>Naïf : le proxy voit une destination autorisée et transfère en aveugle → le secret fuit. Inspectant : il lit le contenu, reconnaît la signature du secret, et bloque — même vers le domaine autorisé.</figcaption>
+    </figure>
+    <p class="col" style="margin-top:14px">La leçon : filtrer la destination ne suffit jamais. Chaque domaine autorisé est une <strong>surface d'attaque</strong> ; il faut inspecter la charge et vérifier l'identité.</p>
+  </section>
+
+  <!-- 11 · RÉSIDUEL -->
+  <section>
+    <div class="col">
+      <p class="eyebrow">11 · L'honnêteté</p>
+      <h2>Ce que ce design ne ferme pas</h2>
+      <p>La section qui distingue un dossier d'ingénieur d'un simple TP : nommer l'irréductible plutôt que le maquiller.</p>
+    </div>
+    <div class="resid">
+      <div class="r"><h3>Noyau / hyperviseur</h3><p>Le noyau de l'hôte est <b>partagé</b> (runtime = <code>runc</code>) : c'est le résidu assumé du plancher, réduit par le profil seccomp resserré, non fermé. gVisor (<code>runsc</code>) le fermerait mais reste un <b>chantier suivant, non branché</b> — et même branché il ne l'annulerait pas (faille du Sentry concevable).</p></div>
+      <div class="r"><h3>Canal légitime</h3><p>Tant qu'une sortie autorisée existe, un canal caché existe théoriquement. Le proxy réduit, n'annule pas.</p></div>
+      <div class="r"><h3>Mal intra-workspace</h3><p>Backdoorer le code que l'agent doit éditer : aucun réglage Docker ne le distingue d'une édition légitime. Revue humaine.</p></div>
+      <div class="r"><h3>Chaîne d'appro</h3><p>L'empreinte prouve l'intégrité, pas l'innocuité de la source amont. Signature (Cosign) recommandée.</p></div>
+    </div>
+  </section>
+
+  <footer class="col">agentic-hardening-sara · cours illustré · s'adapte au thème clair / sombre de ton navigateur</footer>
+
+</div>
+</body>
+</html>

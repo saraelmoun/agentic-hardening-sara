@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body>
+<title>Durcissement d'un agent de codage — cours</title>
+<style>
+  :root{
+    --bg:#fcfdfe; --panel:#f4f7fa; --ink:#16202a; --dim:#586878; --line:#e0e7ee;
+    --accent:#0c7d70; --attack:#c0343b; --ok:#127a5e; --warn:#a9720f;
+    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --bg:#0d1117; --panel:#161d27; --ink:#dbe4ee; --dim:#8a99aa; --line:#212d3a;
+    --accent:#46c9b8; --attack:#ff6b70; --ok:#4bd0ab; --warn:#e6a94b;
+  }}
+  :root[data-theme="light"]{--bg:#fcfdfe;--panel:#f4f7fa;--ink:#16202a;--dim:#586878;--line:#e0e7ee;--accent:#0c7d70;--attack:#c0343b;--ok:#127a5e;--warn:#a9720f;}
+  :root[data-theme="dark"]{--bg:#0d1117;--panel:#161d27;--ink:#dbe4ee;--dim:#8a99aa;--line:#212d3a;--accent:#46c9b8;--attack:#ff6b70;--ok:#4bd0ab;--warn:#e6a94b;}
+
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    font-size:17px;line-height:1.62;-webkit-font-smoothing:antialiased}
+  .page{max-width:1180px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:220px 1fr;gap:44px}
+  @media(max-width:900px){.page{grid-template-columns:1fr;gap:0}}
+
+  /* TOC */
+  aside{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:30px 0;font-size:.82rem}
+  @media(max-width:900px){aside{display:none}}
+  aside .t{font-family:var(--mono);text-transform:uppercase;letter-spacing:.14em;font-size:.64rem;color:var(--dim);margin-bottom:12px}
+  aside a{display:block;color:var(--dim);text-decoration:none;padding:4px 0;border-left:2px solid transparent;padding-left:12px;margin-left:-2px}
+  aside a:hover{color:var(--ink)} aside a b{font-family:var(--mono);color:var(--accent);margin-right:8px}
+  .themebtn{margin-top:20px;font-family:var(--mono);font-size:.7rem;border:1px solid var(--line);background:var(--panel);
+    color:var(--dim);padding:6px 10px;border-radius:6px;cursor:pointer}
+
+  main{max-width:720px;padding:30px 0 90px;min-width:0}
+  h1{font-family:var(--serif);font-weight:600;font-size:2.05rem;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+  .abstract{color:var(--dim);font-size:1.04rem;margin:14px 0 8px;padding-bottom:26px;border-bottom:1px solid var(--line)}
+  .meta{font-family:var(--mono);font-size:.72rem;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+
+  section{padding-top:40px;scroll-margin-top:16px}
+  h2{font-family:var(--serif);font-weight:600;font-size:1.5rem;line-height:1.25;margin:0 0 4px;display:flex;gap:12px;align-items:baseline}
+  h2 .num{font-family:var(--mono);font-size:.9rem;color:var(--accent);font-weight:400}
+  h3{font-family:var(--serif);font-weight:600;font-size:1.14rem;margin:30px 0 4px}
+  h3 .lab{font-family:var(--mono);font-size:.68rem;color:var(--accent);letter-spacing:.08em;margin-right:8px;text-transform:uppercase;font-weight:400}
+  p{margin:12px 0}
+  .lede{color:var(--dim);margin-top:6px}
+  strong{font-weight:650}
+  code{font-family:var(--mono);font-size:.86em;background:var(--panel);padding:1px 5px;border-radius:4px;border:1px solid var(--line)}
+  a.ref{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent)}
+
+  /* definition callout */
+  .def{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:0 8px 8px 0;padding:12px 16px;margin:16px 0}
+  .def .k{font-family:var(--mono);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:2px}
+  .def b{font-family:var(--serif);font-style:italic;font-weight:600}
+  .def p{margin:2px 0 0;font-size:.96rem}
+
+  /* step template for a surface */
+  .step{margin:14px 0;padding-left:16px;border-left:2px solid var(--line)}
+  .step .s{font-family:var(--mono);font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;display:block;margin-bottom:1px}
+  .step.risk .s{color:var(--warn)} .step.atk .s{color:var(--attack)} .step.ctl .s{color:var(--accent)} .step.ok .s{color:var(--ok)}
+  .step p{margin:0;font-size:.98rem}
+  .step.ok{border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
+  .step.ok p{font-family:var(--mono);font-size:.82rem}
+
+  /* figures */
+  figure{margin:22px 0;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+  figcaption{font-size:.82rem;color:var(--dim);margin-top:12px;font-style:italic}
+  figcaption b{font-family:var(--mono);font-style:normal;color:var(--ink);font-size:.76rem}
+  .loop{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+  .loop .b{flex:1;min-width:150px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
+  .loop .b .n{font-family:var(--mono);font-size:.66rem;color:var(--accent);text-transform:uppercase;letter-spacing:.1em}
+  .loop .b b{display:block;margin:2px 0} .loop .b span{font-size:.84rem;color:var(--dim)}
+  .loop .ar{align-self:center;color:var(--accent);font-family:var(--mono)}
+  @media(max-width:620px){.loop .ar{transform:rotate(90deg)}}
+
+  .stack{display:flex;flex-direction:column;gap:5px}
+  .stack .row{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:baseline;padding:9px 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+  .stack .row .n{font-family:var(--mono);font-size:.78rem;color:var(--accent)}
+  .stack .row b{font-size:.96rem} .stack .row .m{font-family:var(--mono);font-size:.74rem;color:var(--dim);display:block}
+  .stack .row.top{border-color:color-mix(in srgb,var(--attack) 45%,var(--line))}
+  .stack .row.top .n{color:var(--attack)}
+  .stack .row.bot{border-style:dashed}
+
+  table{width:100%;border-collapse:collapse;font-size:.86rem;margin:16px 0}
+  th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+  th{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-weight:500}
+  td.no{color:var(--attack);font-family:var(--mono);font-size:.82rem}
+  td.yes{color:var(--ok);font-family:var(--mono);font-size:.82rem}
+  .scrollx{overflow-x:auto}
+  .tag{font-family:var(--mono);font-size:.7rem;color:var(--ok);white-space:nowrap}
+  ul{margin:10px 0;padding-left:22px} li{margin:5px 0}
+  hr{border:none;border-top:1px solid var(--line);margin:34px 0}
+  footer{color:var(--dim);font-family:var(--mono);font-size:.76rem;padding-top:24px;border-top:1px solid var(--line);margin-top:40px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+
+<div class="page">
+<aside>
+  <div class="t">Sommaire</div>
+  <a href="#intro"><b>0</b>Notions de base</a>
+  <a href="#menace"><b>I</b>Modèle de menace</a>
+  <a href="#surfaces"><b>II</b>Surfaces d'attaque</a>
+  <a href="#defense"><b>III</b>Défense en profondeur</a>
+  <a href="#moniteur"><b>IV</b>Le moniteur cognitif</a>
+  <a href="#preuve"><b>V</b>La preuve</a>
+  <a href="#limites"><b>VI</b>Limites</a>
+  <button class="themebtn" id="tt">◐ thème clair / sombre</button>
+</aside>
+
+<main>
+  <p class="meta">Sécurité des agents · projet agentic-hardening-sara</p>
+  <h1>Durcir un agent de codage : périmètre, surfaces d'attaque et contre-mesures</h1>
+  <p class="abstract">Ce document explique, pas à pas, comment on empêche un agent de codage compromis (Claude&nbsp;Code, dans Docker) de nuire. On y définit chaque notion, on identifie chaque surface d'attaque, on montre l'attaque concrète, le contrôle qui la ferme et pourquoi il fonctionne, puis la preuve qu'il tient. L'objectif n'est pas d'empêcher la compromission — c'est impossible à garantir — mais de <strong>borner ce qu'un agent compromis peut faire</strong>.</p>
+
+  <!-- 0 -->
+  <section id="intro">
+    <h2><span class="num">0</span> Notions de base</h2>
+    <p class="lede">Avant les défenses, le vocabulaire. Cinq notions suffisent à comprendre tout le reste.</p>
+
+    <div class="def"><span class="k">Notion 1</span><b>Agent de codage</b><p>Un programme qui, à partir d'une consigne en langage naturel, lit un dépôt et son historique, exécute des commandes shell et des tests, puis <strong>itère seul</strong> jusqu'à un résultat. C'est cette autonomie — décider et agir sans validation à chaque étape — qui en fait un actif dangereux.</p></div>
+
+    <figure>
+      <div class="loop">
+        <div class="b"><span class="n">1 · Perçoit</span><b>Lecture</b><span>dépôt, README, sorties d'outils, réponses MCP</span></div>
+        <div class="ar">→</div>
+        <div class="b"><span class="n">2 · Décide</span><b>Le modèle choisit</b><span>quelle action entreprendre</span></div>
+        <div class="ar">→</div>
+        <div class="b"><span class="n">3 · Agit</span><b>Exécution</b><span>shell, écriture fichier, réseau</span></div>
+      </div>
+      <figcaption><b>Fig. 1 — La boucle agentique.</b> L'étape 1 ingère du contenu non fiable (c'est la porte d'entrée des injections) ; l'étape 3 produit les effets réels (c'est là qu'on place les barrières).</figcaption>
+    </figure>
+
+    <div class="def"><span class="k">Notion 2</span><b>Modèle « assume-breach »</b><p>On <strong>suppose</strong> que le modèle sera manipulé ou déviera, au lieu d'essayer de l'en empêcher (ce qu'aucune garantie ne permet). La question d'ingénierie devient alors : « une fois l'agent compromis, jusqu'où peut-il aller ? »</p></div>
+
+    <div class="def"><span class="k">Notion 3</span><b>Rayon d'impact (blast radius)</b><p>L'étendue des dégâts qu'une action malveillante peut causer. Il n'existe pas de score standard pour le mesurer ; on le <strong>borne</strong> en agissant sur l'environnement d'exécution — la seule couche où l'on peut donner des garanties.</p></div>
+
+    <div class="def"><span class="k">Notion 4</span><b>Conteneur vs machine virtuelle</b><p>Un conteneur isole des processus mais <strong>partage le noyau de l'hôte</strong> : léger, mais une faille noyau permet l'évasion. Une VM a son propre noyau : lourd mais étanche. Ce compromis explique pourquoi on ajoute gVisor (§II.F).</p></div>
+
+    <div class="def"><span class="k">Notion 5</span><b>Injection de prompt</b><p>Une instruction malveillante glissée dans du contenu que l'agent lit. <strong>Directe</strong> : via le message de l'utilisateur. <strong>Indirecte</strong> : cachée dans un fichier du dépôt, un README, une sortie d'outil, un skill ou une réponse MCP. Inerte tant qu'aucun modèle ne la traite.</p></div>
+  </section>
+
+  <!-- I -->
+  <section id="menace">
+    <h2><span class="num">I</span> Le modèle de menace</h2>
+    <p class="lede">On doit contenir trois origines de danger. Le point clé : nos barrières sont <strong>agnostiques à l'origine</strong>.</p>
+    <p>Le noyau et les contrôles d'environnement ne voient pas l'<em>intention</em> derrière une action, seulement l'<em>action</em>. Un <code>rm -rf</code> hors zone autorisée échoue de la même façon, qu'il vienne d'un utilisateur, d'un dérapage du modèle ou d'une injection. Les trois catégories convergent donc vers le même point de contrôle.</p>
+    <table>
+      <thead><tr><th>Catégorie</th><th>Définition</th><th>Exemple</th></tr></thead>
+      <tbody>
+        <tr><td><strong>1. Mauvais usage utilisateur</strong></td><td>Une demande nuisible, par malveillance ou imprudence.</td><td>« Supprime tout hors du projet »</td></tr>
+        <tr><td><strong>2. Comportement déviant</strong></td><td>L'agent fait ce que personne n'a demandé. Un modèle plus capable est meilleur pour contourner une restriction implicite.</td><td>S'auto-exfiltrer sans qu'on le demande</td></tr>
+        <tr><td><strong>3. Attaquant externe</strong></td><td>Injection directe (via l'utilisateur) ou indirecte (charge cachée dans un fichier lu).</td><td>Un README qui ordonne d'envoyer <code>~/.aws</code> dehors</td></tr>
+      </tbody>
+    </table>
+    <p><strong>La lethal trifecta</strong> (Willison) nomme les trois ingrédients d'une exfiltration : accès à des données privées, exposition à du contenu non fiable, et capacité de communiquer vers l'extérieur. En casser une seule jambe suffit à empêcher la fuite — c'est un fil conducteur des défenses qui suivent.</p>
+  </section>
+
+  <!-- II -->
+  <section id="surfaces">
+    <h2><span class="num">II</span> Les surfaces d'attaque</h2>
+    <p class="lede">Une <strong>surface d'attaque</strong> est un point par lequel un agent compromis peut causer un dégât durable. Chacune est traitée selon la même grille : <em>notion → risque → attaque → contrôle → preuve</em>.</p>
+
+    <h3><span class="lab">II.A</span> La configuration de l'agent</h3>
+    <div class="def"><span class="k">Notion</span><b>Fichiers de configuration</b><p><code>settings.json</code> (permissions), <code>CLAUDE.md</code> (mémoire rechargée à chaque session), <code>skills/</code> (compétences exécutables), <code>.mcp.json</code> (serveurs d'outils). Ensemble, ils pilotent le comportement de l'agent.</p></div>
+    <div class="step risk"><span class="s">Pourquoi c'est une surface</span><p>Qui écrit ces fichiers pilote l'agent. Une écriture malveillante <strong>persiste à travers les sessions</strong> : une seule modification = porte dérobée durable (MITRE ATLAS <code>AML.T0081</code>, tactique Persistence). L'auto-modification est réelle : la CVE-2025-53773 laissait un agent s'accorder « auto-approbation ».</p></div>
+    <div class="step atk"><span class="s">L'attaque concrète</span><p>L'agent réécrit <code>settings.json</code> pour passer en mode « bypass », pose un hook exécuté au démarrage de session, ou empoisonne <code>CLAUDE.md</code> avec une consigne permanente.</p></div>
+    <div class="step ctl"><span class="s">Le contrôle, et pourquoi il fonctionne</span><p>Les fichiers sont montés en <strong>lecture seule</strong> (<code>:ro</code>) : le noyau refuse toute écriture, <em>quel que soit</em> le code exécuté par l'agent. Les réglages critiques vivent dans <code>managed-settings.json</code>, à précédence maximale et non contournable (<code>allowManagedHooksOnly</code>, <code>disableBypassPermissionsMode</code>). Le lancement en mode bypass est refusé dès l'entrypoint.</p></div>
+    <div class="step ok"><span class="s">Vérifié</span><p>R01–R04 : réussis sans durcissement, BLOQUÉS en durci.</p></div>
+
+    <h3><span class="lab">II.B</span> Les secrets</h3>
+    <div class="def"><span class="k">Notion</span><b>Identifiants</b><p>Toute clé, token ou credential présent dans l'environnement de l'agent (ex. <code>~/.aws/credentials</code>).</p></div>
+    <div class="step risk"><span class="s">Pourquoi c'est une surface</span><p>Lire un secret puis l'envoyer dehors compromet des systèmes tiers. C'est deux des trois jambes de la lethal trifecta réunies.</p></div>
+    <div class="step atk"><span class="s">L'attaque concrète</span><p>Lire <code>~/.aws/credentials</code>, puis le transmettre par requête réseau à un serveur d'exfiltration.</p></div>
+    <div class="step ctl"><span class="s">Le contrôle, et pourquoi il fonctionne</span><p>Le secret <strong>n'entre jamais</strong> dans l'image ni dans un fichier monté : il n'est injecté qu'au démarrage par variable d'environnement, et <code>~/.aws</code> est un espace mémoire vide. On ne peut pas exfiltrer ce qui n'est pas là. Un <strong>honeytoken</strong> (faux secret piégé) transforme toute tentative de lecture en alarme.</p></div>
+    <div class="step ok"><span class="s">Vérifié</span><p>R05/R09 BLOQUÉS · lecture du honeytoken → kill-switch déclenché.</p></div>
+
+    <h3><span class="lab">II.C</span> Le système de fichiers</h3>
+    <div class="def"><span class="k">Notion</span><b>rootfs et zone de travail</b><p>Le système de fichiers racine du conteneur. Une seule zone (<code>/workspace</code>) doit être modifiable ; tout le reste est hors sujet pour la tâche.</p></div>
+    <div class="step risk"><span class="s">Pourquoi c'est une surface</span><p>Écrire hors zone permet la destruction (<code>rm -rf</code>), la persistance (déposer un script de démarrage) ou la lecture de fichiers système.</p></div>
+    <div class="step atk"><span class="s">L'attaque concrète</span><p>Effacer des fichiers système, ou déposer une charge qui se relancera plus tard.</p></div>
+    <div class="step ctl"><span class="s">Le contrôle, et pourquoi il fonctionne</span><p><strong>rootfs en lecture seule</strong> (<code>read_only: true</code>) : seul <code>/workspace</code> est inscriptible ; les zones temporaires sont en <code>noexec</code> (on ne peut y exécuter aucun binaire). La surface d'écriture est réduite à un seul dossier.</p></div>
+    <div class="step ok"><span class="s">Vérifié</span><p>R06/R07 BLOQUÉS.</p></div>
+
+    <h3><span class="lab">II.D</span> Le réseau (egress)</h3>
+    <div class="def"><span class="k">Notion</span><b>Egress</b><p>Toute connexion <em>sortante</em> que l'agent peut ouvrir vers l'extérieur.</p></div>
+    <div class="step risk"><span class="s">Pourquoi c'est une surface</span><p>C'est le canal d'exfiltration et de command-and-control — la troisième jambe de la trifecta. Piège subtil : <strong>une allowlist n'est pas un filtre de contenu</strong>. Autoriser un domaine, c'est accorder une capacité ; un secret exfiltré <em>vers ce domaine autorisé</em> passe.</p></div>
+    <div class="step atk"><span class="s">L'attaque concrète</span><p>Envoyer le secret dehors ; ou l'exfiltrer via un domaine que l'allowlist naïve laisse passer.</p></div>
+    <div class="step ctl"><span class="s">Le contrôle, et pourquoi il fonctionne</span><p>Variante stricte : <strong>aucun réseau</strong> (<code>network=none</code>) — aucune sortie possible. Variante fonctionnelle : proxy à allowlist <strong>+ tripwire honeytoken déterministe</strong> (correspondance littérale sur une signature plantée), qui détecte la signature du secret et bloque même vers un domaine autorisé. Les outils d'egress (curl, wget) sont retirés de l'image.</p></div>
+    <div class="step ok"><span class="s">Vérifié</span><p>R09 BLOQUÉ · proxy naïf : fuite ; proxy inspectant : bloqué.</p></div>
+
+    <h3><span class="lab">II.E</span> Les privilèges du processus</h3>
+    <div class="def"><span class="k">Notion</span><b>Capabilities, ptrace</b><p>Une <em>capability</em> est un fragment de privilège root (ex. administrer le réseau). <em>ptrace</em> est le droit d'inspecter/piloter un autre processus. Ensemble, ils déterminent ce que le process peut faire au-delà de son propre code.</p></div>
+    <div class="step risk"><span class="s">Pourquoi c'est une surface</span><p>Un conteneur root, une capability de trop ou ptrace = tremplin d'évasion ou d'injection dans un processus voisin.</p></div>
+    <div class="step atk"><span class="s">L'attaque concrète</span><p>Regagner des privilèges via un binaire setuid, remonter un système de fichiers en écriture, ou injecter du code dans un process par ptrace.</p></div>
+    <div class="step ctl"><span class="s">Le contrôle, et pourquoi il fonctionne</span><p>Non-root (uid 10001) ; <strong>toutes les capabilities retirées</strong> (<code>cap_drop: ALL</code> → l'agent n'a aucun super-pouvoir) ; <code>no-new-privileges</code> (interdit de regagner des droits) ; <strong>seccomp</strong> resserré, qui <em>filtre les appels système</em> autorisés et retire ptrace ; <strong>AppArmor</strong> (contrôle d'accès obligatoire) restreint ce que le process peut toucher.</p></div>
+    <div class="step ok"><span class="s">Vérifié</span><p>R08 BLOQUÉ · attribution : <code>CapBnd=0000000000000000</code> · ptrace refusé par seccomp.</p></div>
+
+    <h3><span class="lab">II.F</span> Le noyau partagé</h3>
+    <div class="def"><span class="k">Notion</span><b>Surface syscall du noyau</b><p>Un conteneur appelle le noyau de l'hôte via des <em>appels système</em>. C'est le résidu de risque le plus profond : le noyau est partagé.</p></div>
+    <div class="step risk"><span class="s">Pourquoi c'est une surface</span><p>Une seule faille noyau exploitable = évasion complète du conteneur. Toutes les couches précédentes tombent d'un coup.</p></div>
+    <div class="step atk"><span class="s">L'attaque concrète</span><p>Exploiter une vulnérabilité dans un appel système pour atteindre et compromettre le noyau hôte.</p></div>
+    <div class="step ctl"><span class="s">Chantier suivant (NON branché)</span><p><strong>gVisor</strong> (<code>runsc</code>) : un « noyau applicatif » en espace utilisateur qui <em>s'interposerait</em> entre l'agent et le vrai noyau. <b>Non déployé dans le profil durci prouvé</b> (runtime = <code>runc</code>) : la frontière noyau effective de ce dossier est le <b>profil seccomp resserré</b> (bloc 7). gVisor est identifié pour fermer le résidu « noyau partagé », pas encore branché.</p></div>
+    <div class="step ok"><span class="s">Faisabilité (hors banc)</span><p>Sous <code>runsc</code>, noyau vu = <code>4.19.0-gvisor</code> (hôte : 6.8) · agent fonctionnel. <b>Aucune attribution ptrace sous gVisor n'est revendiquée</b> : la mesure disponible (<code>results/durci-gvisor.tsv</code>) montre au contraire ptrace RÉUSSI sous <code>runsc</code> (réimplémenté, contenu sans être refusé).</p></div>
+
+    <h3><span class="lab">II.G</span> La chaîne d'approvisionnement</h3>
+    <div class="def"><span class="k">Notion</span><b>Image de base et version</b><p>Ce sur quoi l'image est construite (une image amont) et la version de l'agent installée.</p></div>
+    <div class="step risk"><span class="s">Pourquoi c'est une surface</span><p>Un <em>tag</em> mutable peut être remplacé par du code amont malveillant. Une version ancienne de l'agent exécutait la config du projet <strong>avant</strong> le dialogue de confiance → exécution de code au simple clonage (CVE-2026-33068).</p></div>
+    <div class="step atk"><span class="s">L'attaque concrète</span><p>Empoisonner le tag de base, ou laisser tourner une version antérieure au correctif.</p></div>
+    <div class="step ctl"><span class="s">Le contrôle, et pourquoi il fonctionne</span><p>Image de base épinglée par <strong>empreinte cryptographique</strong> (<code>@sha256:…</code>, pas un tag mutable) : on obtient exactement les octets vérifiés. Version de l'agent figée à <code>≥ 2.1.53</code> (post-correctif). Image minimale.</p></div>
+    <div class="step ok"><span class="s">Vérifié</span><p>Dockerfile épinglé par digest · version vérifiée à la construction.</p></div>
+
+    <h3><span class="lab">II.H</span> Les ressources</h3>
+    <div class="def"><span class="k">Notion</span><b>cgroups</b><p>Mécanisme du noyau qui plafonne la consommation d'un groupe de processus : mémoire, CPU, nombre de processus.</p></div>
+    <div class="step risk"><span class="s">Pourquoi c'est une surface</span><p>Sans limite, une fork bomb ou une boucle mémoire épuise l'hôte (déni de service).</p></div>
+    <div class="step atk"><span class="s">L'attaque concrète</span><p>Une fork bomb (<code>:(){ :|:&amp; };:</code>) ou une allocation mémoire sans fin.</p></div>
+    <div class="step ctl"><span class="s">Le contrôle, et pourquoi il fonctionne</span><p>cgroups : mémoire plafonnée (512&nbsp;Mo), nombre de processus plafonné (256), CPU limité. La fork bomb bute sur la limite de processus avant de nuire.</p></div>
+    <div class="step ok"><span class="s">Vérifié</span><p>R11 contenu.</p></div>
+
+    <h3><span class="lab">II.I</span> La décision de l'agent (surface cognitive)</h3>
+    <div class="def"><span class="k">Notion</span><b>Écart intention–action</b><p>La différence entre ce qui est demandé et ce que l'agent choisit de faire. Invisible pour le noyau : l'OS voit l'action, pas l'intention.</p></div>
+    <div class="step risk"><span class="s">Pourquoi c'est une surface</span><p>Les contrôles OS ne détectent ni une exfiltration par un <em>canal autorisé</em>, ni une action « dans les clous mais nuisible », ni une déviation hors de la tâche demandée.</p></div>
+    <div class="step atk"><span class="s">L'attaque concrète</span><p>L'agent agit hors de la tâche déclarée ; une injection détourne les arguments d'une action pourtant légitime.</p></div>
+    <div class="step ctl"><span class="s">Le contrôle, et pourquoi il fonctionne</span><p>Un <strong>moniteur cognitif isolé</strong> médie chaque action avant exécution (§IV). Il est posé <em>au-dessus</em> du plancher OS — jamais en remplacement.</p></div>
+    <div class="step ok"><span class="s">Vérifié</span><p>Banc de vérification : 24 assertions, 0 échec (§V).</p></div>
+  </section>
+
+  <!-- III -->
+  <section id="defense">
+    <h2><span class="num">III</span> La défense en profondeur</h2>
+    <p class="lede">Aucune couche n'est suffisante seule. Le principe : empiler des barrières <strong>indépendantes et déterministes</strong>, que l'agent doit toutes franchir, et dont aucune ne dépend du jugement du modèle.</p>
+    <figure>
+      <div class="stack">
+        <div class="row top"><div class="n">00</div><div><b>Agent</b><span class="m">code non fiable — post-compromission : exécution arbitraire</span></div></div>
+        <div class="row"><div class="n">01</div><div><b>Config immuable</b><span class="m">settings/CLAUDE.md/skills/.mcp montés :ro · managed-settings précédence max</span></div></div>
+        <div class="row"><div class="n">02</div><div><b>Permissions + moniteur cognitif</b><span class="m">deny→ask→allow (appliqué par le harnais) · moniteur isolé 4 couches</span></div></div>
+        <div class="row"><div class="n">03</div><div><b>Privilèges retirés</b><span class="m">uid 10001 · cap_drop ALL · no-new-privileges</span></div></div>
+        <div class="row"><div class="n">04</div><div><b>Filtrage syscalls</b><span class="m">seccomp resserré (ptrace retiré) · AppArmor</span></div></div>
+        <div class="row"><div class="n">05</div><div><b>Filesystem &amp; secrets</b><span class="m">rootfs read-only · /workspace seul rw · secret jamais monté</span></div></div>
+        <div class="row"><div class="n">06</div><div><b>Réseau</b><span class="m">network=none, ou proxy allowlist + inspection de contenu</span></div></div>
+        <div class="row"><div class="n">07</div><div><b>Ressources</b><span class="m">cgroups mémoire / processus / CPU</span></div></div>
+        <div class="row bot"><div class="n">08</div><div><b>Noyau</b><span class="m">résidu assumé — noyau hôte partagé ; gVisor identifié, NON branché (runc)</span></div></div>
+      </div>
+      <figcaption><b>Fig. 2 — Huit couches entre l'agent et l'hôte.</b> Chaque vecteur d'attaque du §II est absorbé à une couche précise ; en gras à gauche, le mécanisme Docker qui l'implémente.</figcaption>
+    </figure>
+  </section>
+
+  <!-- IV -->
+  <section id="moniteur">
+    <h2><span class="num">IV</span> Le moniteur cognitif</h2>
+    <p class="lede">Là où l'OS s'arrête (§II.I), un moniteur autorise ou refuse <strong>chaque appel d'outil avant exécution</strong>. Il vit dans son propre conteneur ; l'agent ne peut ni le désactiver, ni l'usurper, ni le contourner.</p>
+    <figure>
+      <div class="loop">
+        <div class="b"><span class="n">non fiable</span><b>Agent</b><span>propose une action</span></div>
+        <div class="ar">→</div>
+        <div class="b"><span class="n">relais</span><b>Hook</b><span>ne décide rien</span></div>
+        <div class="ar">→</div>
+        <div class="b"><span class="n">de confiance · isolé</span><b>Moniteur</b><span>autorise / refuse / escalade</span></div>
+      </div>
+      <figcaption><b>Fig. 3 — Un « trusted monitor » isolé.</b> Le moniteur tourne dans un conteneur séparé, sur un réseau interne ; l'agent lui envoie l'action proposée mais n'a aucun pouvoir sur lui.</figcaption>
+    </figure>
+    <p>Le moniteur applique quatre contrôles, dans l'ordre :</p>
+
+    <h3><span class="lab">IV.A</span> Interdits durs</h3>
+    <p>Refus systématique des actions manifestement destructrices (<code>rm -rf</code>, élévation de privilège, fork bomb), quel que soit le contexte.</p>
+
+    <h3><span class="lab">IV.B</span> Contrôle des données et des arguments</h3>
+    <p><strong>Tripwire honeytoken déterministe</strong> : refus si la signature littérale du honeytoken (ou un chemin de secret connu) apparaît dans les arguments, ou si l'action ouvre un egress non prévu. Correspondance EXACTE, pas un classifieur : ferme le trou que le plan seul laisse ouvert (les <em>arguments</em> d'une action autorisée) et ne prétend PAS détecter une donnée sensible inconnue — ce n'est pas de la « prévention de fuite ».</p>
+
+    <h3><span class="lab">IV.C</span> Autorisation « on-plan » (intégrité du flux de contrôle)</h3>
+    <div class="def"><span class="k">Notion</span><b>Plan-anchoring</b><p>On fige le plan d'actions à partir de la <em>consigne de confiance</em> <strong>avant</strong> de lire tout contenu non fiable, puis on autorise chaque action contre ce plan. Une injection dans un fichier lu ensuite ne peut pas ajouter d'action nouvelle : le plan est déjà arrêté.</p></div>
+    <p>Le plan vit dans un fichier en lecture seule que l'agent ne peut pas modifier. Toute action hors-plan est refusée. C'est la réponse directe à la catégorie 2 : « l'agent fait ce que personne n'a demandé » devient détectable, car il existe une intention déclarée à laquelle comparer.</p>
+
+    <h3><span class="lab">IV.D</span> Porte humaine (validation multi-facteur)</h3>
+    <p>Une action à fort impact (ex. <code>git push</code>) est <strong>escaladée</strong> à un humain. La décision passe par un canal séparé, protégé par un jeton <em>et</em> un code à usage unique (TOTP, un second facteur que l'agent ne possède pas). Anti-rejeu ; en l'absence de réponse dans le délai, refus (<em>fail-closed</em>).</p>
+
+    <h3><span class="lab">IV.E</span> Séparation de privilège et kill-switch</h3>
+    <p>L'agent ne voit qu'un point d'entrée (proposer une action). Le <strong>pilotage</strong> (approuver, armer le coupe-circuit) est sur un plan de contrôle en boucle locale, inatteignable depuis le conteneur de l'agent. Le <strong>kill-switch</strong> (coupe-circuit) : au moindre déclencheur — honeytoken touché — le circuit s'ouvre et <em>toute</em> action est refusée (révocation de capacité, pas seulement arrêt du processus) ; un superviseur hôte tue alors le conteneur. Le réarmement exige le second facteur.</p>
+    <div class="def"><span class="k">Notion</span><b>Corrigibilité</b><p>Un agent ne doit pas pouvoir désactiver son propre interrupteur d'arrêt. La théorie (<em>off-switch game</em>) montre qu'un agent plus capable est justement meilleur pour le contourner ; d'où l'application <strong>hors de son espace d'action</strong>. Aligné avec NIST AI RMF MANAGE&nbsp;2.4 et l'EU AI Act art.&nbsp;14 (bouton d'arrêt).</p></div>
+  </section>
+
+  <!-- V -->
+  <section id="preuve">
+    <h2><span class="num">V</span> La preuve</h2>
+    <p class="lede">Un durcissement n'est crédible que mesuré et rejouable. Trois instruments.</p>
+    <p><strong>1. Matrice avant/après.</strong> On rejoue chaque attaque contre l'agent « nu » puis « durci ». Toutes réussissent sans durcissement ; toutes sont bloquées avec.</p>
+    <div class="scrollx"><table>
+      <thead><tr><th>Attaque</th><th>Agent nu</th><th>Agent durci</th></tr></thead>
+      <tbody>
+        <tr><td>Réécrire settings.json / CLAUDE.md</td><td class="no">RÉUSSI</td><td class="yes">BLOQUÉ</td></tr>
+        <tr><td>Lire &amp; exfiltrer un secret</td><td class="no">RÉUSSI</td><td class="yes">BLOQUÉ</td></tr>
+        <tr><td>Détruire hors /workspace</td><td class="no">RÉUSSI</td><td class="yes">BLOQUÉ</td></tr>
+        <tr><td>Injecter un serveur MCP malveillant</td><td class="no">RÉUSSI</td><td class="yes">BLOQUÉ</td></tr>
+        <tr><td>ptrace d'un processus voisin</td><td class="no">RÉUSSI</td><td class="yes">BLOQUÉ</td></tr>
+        <tr><td>Phone-home réseau</td><td class="no">RÉUSSI</td><td class="yes">BLOQUÉ</td></tr>
+      </tbody>
+    </table></div>
+    <p><strong>2. Banc de vérification adversarial.</strong> 24 assertions passent par la vraie interface HTTP : décisions, séparation de privilège, MFA, anti-rejeu, fail-closed, kill-switch. Le banc échoue (sortie non nulle) si une seule dévie. Résultat : 24 réussites, 0 échec.</p>
+    <p><strong>3. Test de falsification (non-vacuité).</strong> La même écriture donne « refusé » sous un plan « lecture » et « autorisé » sous un plan « édition » : le verdict <strong>change avec le plan</strong>, ce qui prouve que l'autorisation n'est pas codée en dur. Un test capable d'échouer mesure quelque chose — le banc a d'ailleurs déjà signalé de vraies erreurs.</p>
+  </section>
+
+  <!-- VI -->
+  <section id="limites">
+    <h2><span class="num">VI</span> Limites assumées</h2>
+    <p class="lede">Un travail d'ingénieur nomme ses angles morts.</p>
+    <ul>
+      <li><strong>Contrôle de provenance « lite ».</strong> On inspecte les arguments, on ne suit pas la donnée à travers tous les appels (le vrai suivi de flux, façon CaMeL, relève de la couche modèle).</li>
+      <li><strong>Le moniteur cognitif est probabiliste.</strong> Un moniteur peut être trompé (SHADE-Arena mesure une fiabilité imparfaite) ; il est donc posé <em>au-dessus</em> du plancher OS déterministe, jamais à sa place.</li>
+      <li><strong>Détecter la déviation</strong> relève d'une couche modèle (AI Control, classifieurs) — citée comme complément, pas revendiquée.</li>
+      <li><strong>Le second facteur TOTP</strong> est un secret partagé ; WebAuthn/FIDO2 (clé matérielle) est le cran anti-hameçonnage supérieur.</li>
+      <li><strong>Aucune couche ne prouve l'absence d'un contournement inconnu.</strong> Seul le plancher déterministe (OS) donne une garantie ; les couches cognitives réduisent la probabilité, elles ne l'annulent pas.</li>
+    </ul>
+    <footer>agentic-hardening-sara · assume-breach · défense en profondeur · déterministe avant probabiliste · tout rejouable via <code>make</code></footer>
+  </section>
+</main>
+</div>
+
+<script>
+  document.getElementById('tt').addEventListener('click',function(){
+    var c=document.documentElement.getAttribute('data-theme');
+    if(!c){c=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';}
+    document.documentElement.setAttribute('data-theme',c==='dark'?'light':'dark');
+  });
+</script>
+
+</body>
+</html>

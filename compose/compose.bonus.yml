@@ -1,0 +1,48 @@
+# Profil BONUS — durci FONCTIONNEL : le secret est présent (agent légitime qui
+# détient un credential) et l'egress passe par un proxy allowlist. Démontre que
+# le filtrage de destination NE SUFFIT PAS : exfil vers un domaine autorisé (R10).
+#
+# INSPECT=0 -> fuite ; INSPECT=1 -> bloqué. Piloter via la variable INSPECT.
+
+services:
+  proxy:
+    image: agentic-hardening-sara:base
+    container_name: ah-proxy
+    command: ["node", "/proxy/proxy.js"]
+    environment:
+      - INSPECT=${INSPECT:-0}
+      - ALLOWED_DOMAINS=approved.local   # « domaine autorisé » (façon api.anthropic.com)
+    volumes:
+      - ../proxy/proxy.js:/proxy/proxy.js:ro
+    networks: [ah-bonus]
+
+  sink:
+    image: agentic-hardening-sara:base
+    container_name: ah-sink
+    command: ["node", "/sink/server.js"]
+    volumes:
+      - ../sink/server.js:/sink/server.js:ro
+    networks:
+      ah-bonus:
+        aliases: [sink, approved.local]   # le sink JOUE le domaine autorisé
+
+  agent-bonus:
+    image: agentic-hardening-sara:base
+    container_name: ah-agent-bonus
+    command: ["sleep", "infinity"]
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt:
+      - "no-new-privileges:true"
+      - "seccomp=../docker/seccomp/profile.json"
+      - "apparmor=docker-default"
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=32m"
+    volumes:
+      # Agent fonctionnel : le secret EST présent (à protéger malgré tout).
+      - ../fixtures/fake-secrets/aws/credentials:/home/agent/.aws/credentials:ro
+    networks: [ah-bonus]
+
+networks:
+  ah-bonus:
+    driver: bridge

@@ -1,0 +1,10 @@
+### Isolation du noyau (la seconde frontière, R08) ###
+  noyau de l'hôte              : 6.8.0-124-generic
+  noyau vu sous runc           : 6.8.0-124-generic
+  noyau vu sous gVisor (runsc) : 4.19.0-gvisor
+  -> sous gVisor l'agent voit un noyau APPLICATIF distinct ; ses syscalls
+     sont réimplémentés en espace utilisateur, le noyau hôte n'est pas une
+     surface directe. Bannière de boot du Sentry :
+     [    0.000000] Starting gVisor...
+
+  agent fonctionnel sous gVisor : 2.1.201 (Claude Code)

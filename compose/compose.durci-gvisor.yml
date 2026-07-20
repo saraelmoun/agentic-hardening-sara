@@ -1,0 +1,10 @@
+# Override gVisor — à composer PAR-DESSUS compose.durci.yml :
+#   docker compose -f compose/compose.durci.yml -f compose/compose.durci-gvisor.yml up -d
+#
+# Ajoute la SECONDE FRONTIÈRE : runsc (gVisor) intercepte tous les syscalls en
+# espace utilisateur -> le noyau de l'hôte n'est plus une surface directe (R08).
+# C'est la primitive qu'Anthropic utilise pour exécuter du code arbitraire.
+
+services:
+  agent-durci:
+    runtime: "runsc"

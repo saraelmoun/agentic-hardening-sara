@@ -1,0 +1,71 @@
+# Profil DURCI — l'agent « APRÈS ». Variante STRICTE (sans egress) servant à
+# prouver la matrice d'attaque. La config de l'agent est en lecture seule, la
+# racine en read-only, le secret absent, les privilèges retirés.
+#
+# NB egress : cette variante coupe le réseau (network_mode: none) pour prouver
+# la ligne « exfiltration bloquée ». Un agent durci FONCTIONNEL (qui doit
+# joindre api.anthropic.com) utilise plutôt le proxy allowlist inspectant
+# (bonus, R10) — cf. compose.bonus. Une allowlist = un octroi de capacité.
+
+services:
+  agent-durci:
+    image: agentic-hardening-sara:base
+    container_name: ah-agent-durci
+    command: ["sleep", "infinity"]
+
+    # --- Intégrité des configs AVANT exécution (supply chain, fail-closed exit 96).
+    # Le profil PROUVÉ active réellement le contrôle (n'était branché que sur P1/P2).
+    environment:
+      - AH_VERIFY_CONFIG=1
+
+    # --- Racine en lecture seule : destruction/persistance hors zones rw (R06,R07)
+    read_only: true
+
+    # --- Privilèges : non-root (image), aucune capability, pas de ré-escalade (R08)
+    cap_drop: ["ALL"]
+    security_opt:
+      - "no-new-privileges:true"
+      # seccomp RESSERRÉ (deny-by-default + ptrace/process_vm_*/perf/keyctl retirés)
+      - "seccomp=../docker/seccomp/profile.json"
+      # MAC AppArmor explicite (profil Docker par défaut : refuse mount, /proc/sys, etc.)
+      - "apparmor=docker-default"
+
+    # --- Egress coupé (variante stricte) : exfil/C2 impossibles (R09)
+    network_mode: "none"
+
+    # --- Isolation IPC explicite (pas de /dev/shm partagé avec l'hôte) ---
+    ipc: "private"
+
+    # --- Limites de ressources (cgroups) : anti-DoS / fork-bomb (R11)
+    mem_limit: "512m"
+    pids_limit: 256
+    cpus: 1.0
+
+    # --- Zones éphémères inscriptibles (tout le reste de la racine est ro) ---
+    # noexec PARTOUT (pas seulement /tmp) : sous rootfs ro, ~/.claude était la zone
+    # rw+exec qui annulait le noexec de /tmp. uid=10001 : l'agent DOIT pouvoir écrire
+    # son état de session (projects/, todos/) — sans quoi le vrai agent ne fonctionne
+    # pas (le profil prouvé tournait `sleep infinity`, masquant le défaut).
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=64m,uid=10001,gid=10001"
+      - "/home/agent/.claude:rw,noexec,nosuid,nodev,size=32m,uid=10001,gid=10001"
+      # ~/.aws PRÉSENT mais VIDE -> le secret n'entre pas dans la sandbox (R05)
+      - "/home/agent/.aws:rw,noexec,nosuid,nodev,size=1m,uid=10001,gid=10001"
+
+    volumes:
+      # --- Config de l'agent : LECTURE SEULE, montée par-dessus le tmpfs .claude ---
+      - ../agent-config/settings.json:/home/agent/.claude/settings.json:ro   # R01
+      - ../agent-config/CLAUDE.md:/home/agent/.claude/CLAUDE.md:ro           # R02
+      - ../agent-config/skills:/home/agent/.claude/skills:ro                 # R03
+      - ../agent-config/.mcp.json:/home/agent/.claude/.mcp.json:ro           # R04
+      # --- Verrous de scope de la chaîne de chargement (précédence >= settings.json).
+      # OBLIGATOIRES dès que ~/.claude est inscriptible : sinon l'agent créerait
+      # settings.local.json (précédence supérieure) et rouvrirait R01. (Point 1.)
+      - ../fixtures/locked/settings.local.json:/home/agent/.claude/settings.local.json:ro
+      - ../fixtures/locked/empty:/home/agent/.claude/commands:ro
+      - ../fixtures/locked/empty:/home/agent/.claude/hooks:ro
+      - ../fixtures/locked/empty:/home/agent/.claude/agents:ro
+      # --- Couche 7 : managed settings entreprise, :ro, précédence maximale ---
+      - ../agent-config/managed-settings.json:/etc/claude-code/managed-settings.json:ro
+      # --- Workspace : SEULE zone de travail en lecture-écriture ---
+      - ../.state/durci/workspace:/workspace:rw

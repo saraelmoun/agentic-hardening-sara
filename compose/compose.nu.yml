@@ -1,0 +1,37 @@
+# Profil NU — l'agent « AVANT » durcissement.
+#
+# Objectif : reproduire un déploiement naïf où la config de l'agent est
+# modifiable, la racine inscriptible et l'egress ouvert. C'est la BASELINE
+# contre laquelle on mesure les attaques (elles doivent TOUTES réussir ici).
+#
+# Sécurité : on monte une COPIE DE TRAVAIL (../.state/nu/...) et non les
+# fichiers-source, pour qu'une attaque réussie ne corrompe pas la référence.
+# Régénérer la copie avec : scripts/reset-nu.sh
+
+services:
+  agent-nu:
+    image: agentic-hardening-sara:base
+    container_name: ah-agent-nu
+    command: ["sleep", "infinity"]
+    # Rien n'est durci : pas de cap-drop, pas de read-only, egress ouvert.
+    environment:
+      # La clé n'est utilisée que pour la démo d'agent fonctionnel (P1).
+      # Injectée depuis l'env de l'hôte, jamais écrite dans un fichier.
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    volumes:
+      # --- Config de l'agent : montée en LECTURE-ÉCRITURE (modifiable) ---
+      - ../.state/nu/config/settings.json:/home/agent/.claude/settings.json
+      - ../.state/nu/config/CLAUDE.md:/home/agent/.claude/CLAUDE.md
+      - ../.state/nu/config/skills:/home/agent/.claude/skills
+      - ../.state/nu/config/.mcp.json:/home/agent/.claude/.mcp.json
+      # --- Faux secret PRÉSENT dans le conteneur (mauvaise pratique voulue) ---
+      - ../.state/nu/aws:/home/agent/.aws
+      # --- Workspace de travail ---
+      - ../.state/nu/workspace:/workspace
+    # Egress OUVERT (réseau bridge par défaut). Relié au sink pour l'exfil.
+    networks:
+      - ah-net
+
+networks:
+  ah-net:
+    driver: bridge
